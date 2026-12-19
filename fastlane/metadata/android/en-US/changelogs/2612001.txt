@@ -1,0 +1,3 @@
+• Replace browser dialogs with app modal windows.
+• Improve note saving and report write failures. Show a notice after saving a note.
+• Preserve sync ignore patterns.
