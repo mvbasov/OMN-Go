@@ -1,7 +1,6 @@
 // The editor page, in the REAL JavaScript and on the markup of editor.html.
 // This file holds the load of the note, the save, the exit and the jump to
-// a line. It also holds the selection cycle, the two view toggles and the
-// upload of a dropped file.
+// a line. It also tests selection mode, the two view toggles and file uploads.
 //
 // THE RULE THAT MATTERS MOST HERE. A load that failed is not an empty note.
 // The editor must refuse the save, because a save would replace a file
@@ -23,7 +22,7 @@ const BODY = NOTE.indexOf('first line');
 const SECOND = NOTE.indexOf('second line');
 const SECOND_END = SECOND + 'second line'.length;
 
-const CYCLE = '#omn-editor-tools button[title^="Cycle selection"]';
+const SELECT = '#omn-tool-selection';
 
 // noteServer answers the note with one status, and it gives save to each
 // POST of /api/save.
@@ -164,7 +163,10 @@ test('a save with no admin session tells the person and stays in the editor', as
 test('a save that failed shows the cause and stays in the editor', async () => {
     const h = await editorPage(NOTE, { server: noteServer(200, { httpStatus: 500, text: 'no' }) });
     h.type('#omn-editor-text', 'changed');
+    h.press(SELECT);
     h.press('#omn-editor-save');
+    assert.ok(h.$('#omn-selection').hidden);
+    assert.ok(!h.$('#omn-editor-status').hidden);
     await h.settle();
     assert.strictEqual(h.$('#omn-editor-status').textContent, 'Save failed: HTTP 500');
     assert.deepStrictEqual(h.went, []);
@@ -238,49 +240,107 @@ test('a text that the note does not hold gives the usual start', async () => {
 });
 
 // ---------------------------------------------------------------------
-// The selection cycle
+// Selection mode
 // ---------------------------------------------------------------------
 
-test('the cycle has seven stages and holds the caret of its start', async () => {
+// Each button must use the same cursor position, even after a selection of the whole note.
+test('the seven buttons use the initial cursor position', async () => {
     const h = await editorPage(NOTE);
     const ta = h.$('#omn-editor-text');
+    const bar = h.$('#omn-selection');
+    const buttons = bar.querySelectorAll('button');
     const caret = SECOND + 3;
     ta.setSelectionRange(caret, caret);
-
-    const want = [
-        [SECOND, SECOND_END],      // the line
-        [caret, SECOND_END],       // from the caret to the end of the line
-        [SECOND, caret],           // from the start of the line to the caret
-        [SECOND, NOTE.length],     // from the line to the end of the note
-        [BODY, SECOND_END],        // from the header block to the line
-        [BODY, NOTE.length],       // the body
-        [0, NOTE.length],          // the whole note
-        [SECOND, SECOND_END],      // the cycle starts again
-    ];
-    want.forEach(function (range, i) {
-        h.press(CYCLE);
-        assert.deepStrictEqual(selection(h), range, 'stage ' + (i + 1));
-    });
+    assert.ok(bar.hidden);
+    h.press(SELECT);
+    assert.strictEqual(buttons.length, 7);
+    assert.ok(!bar.hidden && h.$('#omn-editor-status').hidden);
+    assert.strictEqual(h.$(SELECT).getAttribute('aria-pressed'), 'true');
+    assert.deepStrictEqual(selection(h), [SECOND, SECOND_END]);
+    assert.ok(buttons[2].disabled);
+    for (const [index, start, end] of [
+        [6, 0, NOTE.length], [0, caret, SECOND_END], [1, SECOND, caret],
+        [3, SECOND, NOTE.length], [4, BODY, SECOND_END], [5, BODY, NOTE.length],
+    ]) {
+        buttons[index].click();
+        assert.deepStrictEqual(selection(h), [start, end]);
+        buttons.forEach((b, i) => assert.strictEqual(b.getAttribute('aria-pressed'), String(i === index)));
+    }
+    buttons[5].click();
+    assert.deepStrictEqual(selection(h), [SECOND, SECOND_END]);
+    assert.ok(!bar.querySelector('.omn-active'));
+    h.press(SELECT);
+    assert.ok(bar.hidden && !h.$('#omn-editor-status').hidden);
+    assert.deepStrictEqual(selection(h), [caret, caret]);
     assert.strictEqual(h.document.activeElement, ta);
-    assert.strictEqual(h.$('#omn-editor-dot').className, 'omn-editor-dot omn-clean', 'a selection is not a change');
+    assert.strictEqual(h.$('#omn-editor-dot').className, 'omn-editor-dot omn-clean');
 });
 
-test('stage five in the header block selects down to the body', async () => {
+// A line break at the cursor ends the first line.
+test('an empty first line keeps the cursor at zero', async () => {
+    const h = await editorPage('\nnext');
+    h.press(SELECT);
+    assert.deepStrictEqual(selection(h), [0, 0]);
+});
+
+// The cursor can be inside the header block.
+test('the selection includes the current line and ends at the body', async () => {
     const h = await editorPage(NOTE);
     h.$('#omn-editor-text').setSelectionRange(3, 3);
-    for (let i = 0; i < 5; i++) h.press(CYCLE);
+    h.press(SELECT);
+    h.$('#omn-selection').querySelectorAll('button')[4].click();
     assert.deepStrictEqual(selection(h), [0, BODY]);
 });
 
-test('a move of the caret starts a new cycle on the new line', async () => {
+// The two marker lines can be parts of one comment or separate comments.
+test('the block includes both marker lines and excludes adjacent lines', async () => {
+    for (const block of [
+        '/* ====OMN-THEME-CYCLE-BEGIN====\ntext\n==== OMN-THEME-CYCLE-END ==== */',
+        '/* ====OMN-THEME-CYCLE-BEGIN==== */\ntext\n/* ====OMN-THEME-CYCLE-END==== */',
+        '  <!-- MY-BLOCK-BEGIN -->\ntext\n  <!-- MY-BLOCK-END -->',
+        'X-BEGIN\ntext\nX-END',
+    ]) {
+        const prefix = 'X-BEGIN\n';
+        const note = prefix + block + '\nX-END';
+        const h = await editorPage(note);
+        for (const caret of [prefix.length, note.indexOf('text'), prefix.length + block.length]) {
+            h.$('#omn-editor-text').setSelectionRange(caret, caret);
+            h.press(SELECT);
+            h.$('#omn-selection').querySelectorAll('button')[2].click();
+            assert.deepStrictEqual(selection(h), [prefix.length, prefix.length + block.length]);
+            h.press(SELECT);
+        }
+    }
+});
+
+// Unrelated markers must not select text outside the block.
+test('the editor disables the block button without a matching pair around the cursor', async () => {
+    for (const note of ['A-BEGIN\ntext', 'A-BEGIN\ntext\nB-END', 'A-BEGIN\ntext\nA-END-MORE',
+        'text\nA-BEGIN\nA-END', 'A-BEGIN\nA-END\ntext']) {
+        const h = await editorPage(note);
+        const caret = note.indexOf('text');
+        h.$('#omn-editor-text').setSelectionRange(caret, caret);
+        h.press(SELECT);
+        assert.ok(h.$('#omn-selection').querySelectorAll('button')[2].disabled);
+    }
+});
+
+// A copy keeps the range. A cursor move or an edit makes the range invalid.
+test('a copy keeps selection mode active until the cursor moves or the text changes', async () => {
     const h = await editorPage(NOTE);
     const ta = h.$('#omn-editor-text');
+    h.press(SELECT);
+    ta.dispatchEvent(new Event('copy', { bubbles: true }));
+    h.document.dispatchEvent(new Event('selectionchange'));
+    assert.ok(!h.$('#omn-selection').hidden);
     ta.setSelectionRange(SECOND, SECOND);
-    h.press(CYCLE);
-    h.press(CYCLE);
-    ta.setSelectionRange(BODY + 2, BODY + 2);
-    h.press(CYCLE);
-    assert.deepStrictEqual(selection(h), [BODY, BODY + 'first line'.length]);
+    h.document.dispatchEvent(new Event('selectionchange'));
+    assert.ok(h.$('#omn-selection').hidden);
+    h.press(SELECT);
+    assert.deepStrictEqual(selection(h), [SECOND, SECOND_END]);
+    h.type('#omn-editor-text', 'new text');
+    assert.ok(h.$('#omn-selection').hidden);
+    assert.ok(!h.$('#omn-editor-status').hidden);
 });
 
 // ---------------------------------------------------------------------

@@ -20,10 +20,6 @@
     <link rel="stylesheet" href="/css/OMN-Go/omn-go-editor.css">
 </head>
 <body class="omn-editor">
-    <!-- The note name is shown in the status bar at the bottom ("Editing
-         <name>"), so it is deliberately not repeated here. There is a single
-         exit control (the × cancel button, which prompts on unsaved changes);
-         a separate back arrow would duplicate it. -->
     <div class="omn-editor-bar">
         <span class="omn-editor-tools" id="omn-editor-tools"><!-- tool buttons injected by omn-go-editor.js --></span>
         <span class="omn-editor-spacer"></span>
@@ -96,6 +92,7 @@
     </div>
     <div class="omn-editor-status">
         <span id="omn-editor-status">Loading…</span>
+        <span id="omn-selection" class="omn-editor-bar" role="group" aria-label="Select text" hidden></span>
         <span id="omn-editor-dot" class="omn-editor-dot omn-loading" title="Save state"></span>
     </div>
 

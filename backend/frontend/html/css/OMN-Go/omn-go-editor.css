@@ -151,10 +151,16 @@ body.omn-ln-on .omn-editor-gutter { display: block; }
 }
 .omn-editor-status {
     display: flex; align-items: center; gap: 8px;
-    padding: 4px 12px; font-size: 12px;
+    padding: 4px 10px; font-size: 12px;
     background: var(--omn-bg-band); border-top: 1px solid var(--omn-border);
     color: var(--omn-text-faint); min-height: 1.2em;
 }
+#omn-selection {
+    flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; gap: 4px; padding: 2px 0; border: 0;
+}
+#omn-selection button { min-width: 0; }
+#omn-selection[hidden] { display: none; }
+#omn-selection button:nth-child(2) .material-icons { transform: scaleX(-1); }
 /* The file name. The same span shows the load and save messages. */
 #omn-editor-status {
     flex: 1 1 auto; overflow: hidden;

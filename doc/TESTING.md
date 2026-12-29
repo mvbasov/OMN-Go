@@ -189,7 +189,7 @@ Eighteen test files use these pages:
 | `search.test.js` | The dialog sends no request while the person types. The two scopes, the keys, and the address of a chosen line. |
 | `session.test.js` | The hint cookie, the answer 401 and the login dialog. A wrong password shows in the dialog. Escape and Back do not close it. A page from disk has no login. |
 | `editor-view.test.js` | An expansion keeps the view of the editor, from the Tab key and from the toolbar button. |
-| `editor-page.test.js` | A load that failed switches the save off. The save, Cancel, the jump to a line, the selection cycle, the two view toggles and a dropped file. |
+| `editor-page.test.js` | A load that failed switches the save off. The save, Cancel, the jump to a line, selection mode, the two view toggles and a dropped file. |
 | `editor-find.test.js` | The find bar: the count, the steps, the three modes, and the text after Replace and Replace all. |
 | `bookmarker.test.js` | The bookmark page of `Bookmarker.js`: the list, the tags, the search, the address of the page and the options of the device. |
 | `nav.test.js` | The four answers to a press on a link of a note. The overlay of a slow page shows after 300 ms, and only for a press that leaves the page. |

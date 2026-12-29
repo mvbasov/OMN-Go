@@ -17,29 +17,25 @@ The cursor starts directly after the `Title:`/`Date:`/… header block of the no
 Left to right:
 
 - <i class="material-icons">code</i> **Expand an abbreviation** — expand the abbreviation on the current line. In a note the editor tries the Markdown rules first, and then Emmet. This button does the same as the **Tab** key. See below.
-- <i class="material-icons">format_line_spacing</i> **Cycle selection** — press this button again and again to select more of the note. The cycle has seven selections. An eighth press starts the cycle again:
-  1. The current line.
-  2. From the cursor to the end of the line.
-  3. From the start of the line to the cursor.
-  4. From the current line to the end of the file.
-  5. From the current line to the header block.
+- <i class="material-icons">format_line_spacing</i> **Selection mode** — Press this button to select the current line. The status bar shows seven buttons. Each button uses the initial cursor position.
+  1. From the cursor to the end of the line.
+  2. From the start of the line to the cursor.
+  3. The innermost marked block, including both marker lines.
+  4. From the start of the current line to the end of the file.
+  5. From the current line to the start of the body, including the full current line.
   6. The body of the note, without the header block.
   7. The whole note, with the header block.
 
-  The editor keeps the position of the cursor from the start of the cycle. All seven selections use that position, and not the ends of the selection before them.
+  The block button requires a matching pair of markers around the cursor. For example, `/* ====OMN-THEME-CYCLE-BEGIN====` and `==== OMN-THEME-CYCLE-END ==== */` enclose one block. The editor matches the name before `-BEGIN` and `-END`.
 
-  For the fifth selection, the start of the selection is the position that comes first in the file. The fifth selection therefore also works when the cursor is inside the header block. The fifth selection always contains the full current line.
-
-  A note without a header block has no boundary between the header block and the body. For such a note, the sixth selection is the same as the seventh.
-
-  If you move the cursor or make a different selection, the editor resets the cycle. The next press selects the current line again.
+  Press the active button in the status bar to select the current line again. When you copy text, selection mode stays active. Press **Selection mode** again to restore the initial cursor position. If you move the cursor or edit the text, the editor closes selection mode.
 - <i class="material-icons">wrap_text</i> **Word wrap** — wrap long lines to the width of the window. With word wrap off, a long line continues past the edge of the window and you scroll sideways.
 - <i class="material-icons">format_list_numbered</i> **Line numbers** — show a numbered gutter at the left. This button is available only with word wrap *off*. A wrapped line fills several rows on the screen, but it stays one line. The numbers and the text therefore cannot stay in step.
 - <i class="material-icons">search</i> **Find / replace** — open the find bar. See [below](#find-and-replace).
 - <i class="material-icons">save</i> **Save** — save the note and return to the rendered page. Keyboard shortcut: **Ctrl/Cmd + S**.
 - <i class="material-icons">close</i> **Cancel** — leave the editor without saving. If you have unsaved changes, the editor asks you first.
 
-The editor shows the name of the note at its bottom ("Editing …"). Drag an image file onto the text area to upload the image. The editor inserts an `<img>` tag at the cursor. The tag has the `omn-imported-image` class, which limits the width of the image. The image therefore does not render at its full native resolution.
+The status bar normally shows the name of the note. Drag an image file onto the text area to upload the image. The editor inserts an `<img>` tag at the cursor. The tag has the `omn-imported-image` class, which limits the width of the image. The image therefore does not render at its full native resolution.
 
 The editor does not check the spelling, thus it shows no red underline. On Android, a tap on such an underline opened a menu, and the keyboard closed. The keyboard still shows its suggestions above the keys.
 

@@ -46,12 +46,16 @@
     var wrapOn = true;     // word wrap (default on, like a plain textarea)
     var lnOn = false;      // line numbers requested by the user
 
-    // "Cycle selection" button state - see cycleSelection.
-    var SEL_CYCLE_STAGES = 7;       // the number of stages in the cycle
-    var selCycleStage = 0;          // 0 = idle; 1 to 7 = the stage applied last
-    var selCycleCaret = -1;         // char offset: the cursor the cycle holds
-    var selCycleAppliedStart = -1;  // the selection this tool applied last, to
-    var selCycleAppliedEnd = -1;    // find a continued cycle after a new press
+    var selectionBar, selectionBtn, ranges = null, selected = null;
+    var SELECTIONS = [
+        { key: 'right', icon: 'keyboard_tab', title: 'Select from the cursor to the end of the line' },
+        { key: 'left', icon: 'keyboard_tab', title: 'Select from the start of the line to the cursor' },
+        { key: 'block', icon: 'data_object', title: 'Select the marked block' },
+        { key: 'down', icon: 'vertical_align_bottom', title: 'Select from the current line to the end of the file' },
+        { key: 'up', icon: 'vertical_align_top', title: 'Select from the current line to the header block' },
+        { key: 'body', icon: 'subject', title: 'Select the body of the note' },
+        { key: 'all', icon: 'select_all', title: 'Select the whole note' }
+    ];
 
     // ------------------------------------------------------------------
     // Toolbar tool registry. Each entry becomes a button, left to right.
@@ -63,7 +67,7 @@
     // ------------------------------------------------------------------
     var TOOLS = [
         { icon: 'code', title: 'Expand an abbreviation, Markdown or Emmet (Tab)', action: function () { expandAtCursor(); } },
-        { icon: 'format_line_spacing', title: 'Cycle selection (line, line end, line start, to file end, to header, body, whole note)', action: function () { cycleSelection(); } },
+        { id: 'omn-tool-selection', icon: 'format_line_spacing', title: 'Toggle selection mode', action: toggleSelection },
         { id: 'omn-tool-wrap', icon: 'wrap_text', title: 'Toggle word wrap', action: function () { toggleWrap(); } },
         { id: 'omn-tool-ln', icon: 'format_list_numbered', title: 'Toggle line numbers (off while wrapping)', action: function () { toggleLineNumbers(); } },
         { id: 'omn-tool-find', icon: 'search', title: 'Find / replace (Ctrl+F, Ctrl+H)', action: function () { openFind(false); } }
@@ -519,102 +523,78 @@
     // Textarea helpers
     // ==================================================================
     function lineBounds(value, caret) {
-        var start = value.lastIndexOf('\n', caret - 1) + 1;
+        var start = caret ? value.lastIndexOf('\n', caret - 1) + 1 : 0;
         var end = value.indexOf('\n', caret);
         if (end === -1) end = value.length;
         return { start: start, end: end };
     }
 
-    // Each press of the toolbar button applies the next stage of one cycle.
-    // The cycle has seven stages:
-    //   1. the current line
-    //   2. from the cursor to the end of the line
-    //   3. from the start of the line to the cursor
-    //   4. from the current line to the end of the file
-    //   5. from the current line to the first line after the Pelican-style
-    //      header block (see firstLineAfterHeader)
-    //   6. the note body: all text after the header block
-    //   7. the whole note, with the header block
-    // The eighth press starts the cycle again at stage 1.
-    //
-    // Stages 2 and 3 use the cursor. Stages 1, 4 and 5 use the line that
-    // holds the cursor. Stages 6 and 7 use the whole file. The tool records
-    // the cursor position when the cycle starts, and it keeps that position
-    // for all seven stages. Each stage thus applies to the same line, and not
-    // to the line at one end of the selection that the stage before it made.
-    //
-    // To find a continued cycle, this function compares the selection of the
-    // textarea with the selection that it applied last. If the two agree, the
-    // user pressed the button again and did not change the selection between
-    // the two presses. The function then goes to the next stage. All other
-    // conditions start a new cycle at stage 1, at the cursor of that moment.
-    // Those conditions are a different line, a manual selection, and a press
-    // after a move of the cursor.
-    function cycleSelection() {
-        if (!ta) return;
-        var selStart = ta.selectionStart, selEnd = ta.selectionEnd;
-        var continuing = selCycleStage > 0 &&
-            selStart === selCycleAppliedStart && selEnd === selCycleAppliedEnd;
-
-        if (!continuing) {
-            selCycleCaret = selStart;
-            selCycleStage = 0;
-        }
-        selCycleStage = (selCycleStage % SEL_CYCLE_STAGES) + 1;
-
-        // The text can get shorter between two presses of the button. Hold
-        // the cursor inside the text to keep every stage in range.
-        var caret = Math.min(selCycleCaret, ta.value.length);
-        var b = lineBounds(ta.value, caret);
-        var headerEnd;
-        var start, end;
-        switch (selCycleStage) {
-            case 1:
-                start = b.start; end = b.end;                 // the current line
-                break;
-            case 2:
-                start = caret; end = b.end;                   // cursor -> line end
-                break;
-            case 3:
-                start = b.start; end = caret;                 // line start -> cursor
-                break;
-            case 4:
-                start = b.start; end = ta.value.length;       // line -> end of file
-                break;
-            case 5:
-                // line -> after the header block. This stage always holds the
-                // full current line. Below the header block, the selection
-                // goes from the boundary of the header block to the END of
-                // the current line. Stage 4 goes to the end of the file in
-                // the same way. In the header block, the selection goes from
-                // the START of the current line to that same boundary.
-                // Math.min and Math.max on the two raw offsets would remove
-                // the text of the current line on the side below the header
-                // block. The range b.start to b.end would not enter the
-                // selection at all. This branch prevents that.
-                headerEnd = firstLineAfterHeader(ta.value);
-                if (b.start >= headerEnd) {
-                    start = headerEnd; end = b.end;
-                } else {
-                    start = b.start; end = headerEnd;
+    // Match the name alone. The two marker lines can use different comment delimiters.
+    // The first pair that closes around the cursor gives the innermost block.
+    function markedBlock(text, caret) {
+        var marker = /(?:^|[^\w-])(\w[\w-]*)-(BEGIN|END)(?![\w-])/gm;
+        var starts = new Map(), match;
+        while ((match = marker.exec(text))) {
+            var name = match[1], stack = starts.get(name);
+            if (match[2] === 'BEGIN') {
+                if (!stack) {
+                    stack = [];
+                    starts.set(name, stack);
                 }
-                break;
-            case 6:
-                // The body of the note: all text after the header block. A
-                // note with no header block has no boundary, and
-                // firstLineAfterHeader gives 0. This stage then selects the
-                // same text as stage 7.
-                start = firstLineAfterHeader(ta.value); end = ta.value.length;
-                break;
-            default:
-                start = 0; end = ta.value.length;             // the whole note
-                break;
+                stack.push(marker.lastIndex - 1);
+            } else if (stack && stack.length) {
+                var start = lineBounds(text, stack.pop()).start;
+                var end = lineBounds(text, marker.lastIndex - 1).end;
+                if (start <= caret && caret <= end) return [start, end];
+            }
         }
+        return null;
+    }
 
-        ta.focus();
-        ta.setSelectionRange(start, end);
-        selCycleAppliedStart = start;
-        selCycleAppliedEnd = end;
+    function closeSelection() {
+        if (!ranges) return;
+        ranges = selected = null;
+        selectionBar.hidden = true;
+        statusEl.hidden = false;
+        setPressed(selectionBtn, false);
+    }
+
+    function chooseSelection(key) {
+        if (!ranges || !ranges[key]) return;
+        selected = selected === ranges[key] ? ranges.line : ranges[key];
+        SELECTIONS.forEach(function (tool) {
+            setPressed(tool.button, selected === ranges[tool.key]);
+        });
+        ta.setSelectionRange(selected[0], selected[1]);
+    }
+
+    // Each button uses the cursor position at the start of selection mode.
+    function toggleSelection() {
+        if (ranges) {
+            ta.setSelectionRange(ranges.caret, ranges.caret);
+            closeSelection();
+            return;
+        }
+        if (!loaded || loadFailed) return;
+        var text = ta.value, caret = ta.selectionStart;
+        var line = lineBounds(text, caret), body = firstLineAfterHeader(text);
+        ranges = {
+            caret: caret, line: [line.start, line.end],
+            right: [caret, line.end], left: [line.start, caret],
+            block: markedBlock(text, caret),
+            down: [line.start, text.length],
+            up: line.start >= body ? [body, line.end] : [line.start, body],
+            body: [body, text.length], all: [0, text.length]
+        };
+        SELECTIONS.forEach(function (tool) { tool.button.disabled = !ranges[tool.key]; });
+        statusEl.hidden = true;
+        selectionBar.hidden = false;
+        setPressed(selectionBtn, true);
+        chooseSelection('line');
+    }
+
+    function checkSelection() {
+        if (selected && (ta.selectionStart !== selected[0] || ta.selectionEnd !== selected[1])) closeSelection();
     }
 
     // expandAtCursor is what Tab does, and what the toolbar button does.
@@ -706,11 +686,9 @@
     // ==================================================================
     // Load / save
     // ==================================================================
-    // The footer shows the file NAME persistently on the left; setStatus is
-    // reused for the transient Loading/Saving/error messages. The unsaved
-    // state is conveyed by the dot at the right (setDot), never by
-    // overwriting the name.
+    // Status messages take priority over the selection buttons.
     function setStatus(msg, kind) {
+        closeSelection();
         if (!statusEl) return;
         statusEl.textContent = msg || '';
         statusEl.className = kind ? 'omn-editor-status-' + kind : '';
@@ -722,6 +700,7 @@
     }
 
     function markDirty() {
+        closeSelection();
         if (!dirty) { dirty = true; setDot('dirty'); }
     }
 
@@ -1365,15 +1344,16 @@
         if (findMatches.length) findStep(1);
     }
 
+    function setPressed(btn, on) {
+        if (!btn) return;
+        btn.classList.toggle('omn-active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
     function updateFindButtons() {
-        function set(btn, on) {
-            if (!btn) return;
-            btn.classList.toggle('omn-active', on);
-            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        }
-        set(findCaseBtn, matchCase);
-        set(findWordBtn, wholeWord);
-        set(findRegexBtn, useRegex);
+        setPressed(findCaseBtn, matchCase);
+        setPressed(findWordBtn, wholeWord);
+        setPressed(findRegexBtn, useRegex);
         if (findChevron) {
             findChevron.title = replaceOpen ? 'Hide replace' : 'Show replace';
             findChevron.innerHTML = '<i class="material-icons">' +
@@ -1484,17 +1464,23 @@
     // ==================================================================
     // Wiring
     // ==================================================================
-    function buildToolbar() {
-        var bar = document.getElementById('omn-editor-tools');
-        if (!bar) return;
-        TOOLS.forEach(function (tool) {
+    function buildToolbar(bar, tools) {
+        tools.forEach(function (tool) {
             var b = document.createElement('button');
             b.type = 'button';
             if (tool.id) b.id = tool.id;
             b.title = tool.title;
             b.setAttribute('aria-label', tool.title);
             b.innerHTML = '<i class="material-icons">' + tool.icon + '</i>';
-            b.addEventListener('click', function () { tool.action(ta); ta.focus(); });
+            if (tool.key) {
+                tool.button = b;
+                b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            }
+            b.addEventListener('click', function () {
+                if (tool.key) chooseSelection(tool.key);
+                else tool.action(ta);
+                ta.focus();
+            });
             bar.appendChild(b);
         });
     }
@@ -1640,7 +1626,15 @@
         dotEl = document.getElementById('omn-editor-dot');
         gutterEl = document.getElementById('omn-editor-gutter');
         if (!ta) return;
-        buildToolbar();
+        buildToolbar(document.getElementById('omn-editor-tools'), TOOLS);
+        selectionBtn = document.getElementById('omn-tool-selection');
+        selectionBar = document.getElementById('omn-selection');
+        buildToolbar(selectionBar, SELECTIONS);
+        setPressed(selectionBtn, false);
+        document.addEventListener('selectionchange', checkSelection);
+        ta.addEventListener('select', checkSelection);
+        ta.addEventListener('keyup', checkSelection);
+        ta.addEventListener('click', checkSelection);
         wrapBtn = document.getElementById('omn-tool-wrap');
         lnBtn = document.getElementById('omn-tool-ln');
 
