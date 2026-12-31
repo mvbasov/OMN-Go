@@ -120,3 +120,64 @@ test('the Import button with no file asks for one', async () => {
     assert.strictEqual(h.$('#omn-incoming-status').textContent, 'Choose a file first.');
     assert.strictEqual(posts(h).length, 0);
 });
+
+test('only an allowed arrival has a trash button before the date', async () => {
+    const h = incomingPage({ IS_ANDROID: true });
+    h.holdTimers();
+    const stamp = '<span class="omn-incoming-when">2026-12-31 13:15</span>';
+    h.$('#omn-preview').innerHTML = '<ul><li>' + stamp +
+        ' · <a href="Test.html">Test</a> · <a href="/Tools/Test.html">Installed</a></li>' +
+        '<li>' + stamp + ' · <a href="/user_contacts/a.vcf">Contact</a></li></ul>';
+    const row = {name:'md/incoming/Test.md', when:'2026-12-31 13:15', id:'receipt'};
+    let allowed = false;
+    const calls = [];
+    h.page.fetch = async (url, opts) => {
+        if (url.startsWith('/api/delete/status')) {
+            return {ok:true, json:async () => ({remainingMs:allowed ? 4500 : 0, rows:[row]})};
+        }
+        calls.push([url, JSON.parse(opts.body)]);
+        return {ok:true, arrayBuffer:async () => new ArrayBuffer(0), json:async () => ({token:'one'})};
+    };
+    await h.settle();
+    assert.ok(h.loads.includes('/js/OMN-Go/omn-go-incoming.js'));
+    assert.strictEqual(h.document.querySelector('.omn-incoming-delete'), null);
+    allowed = true;
+    h.document.dispatchEvent(new Event('visibilitychange'));
+    await h.settle();
+    const button = h.$('.omn-incoming-delete');
+    assert.strictEqual(button.parentElement.firstElementChild,button);
+    assert.ok(button.nextElementSibling.classList.contains('omn-incoming-when'));
+    assert.strictEqual(h.document.querySelectorAll('.omn-incoming-delete').length,1);
+    h.page.OMN.sha256 = async () => 'digest';
+    h.page.omnConfirm = async () => true;
+    button.click();
+    await h.settle();
+    assert.deepStrictEqual(calls, [
+        ['/api/delete/read',{name:row.name, incomingRow:row.id}],
+        ['/api/delete/prepare',{name:row.name,sha256:'digest',incomingRow:row.id}],
+        ['/api/delete/confirm',{name:row.name,token:'one'}]
+    ]);
+    assert.strictEqual(h.page.location.reloads,1);
+    const timer = h.timers.find(t => !t.cleared && t.ms > 1000 && t.ms <= 4500);
+    assert.ok(timer);
+    timer.fn();
+    assert.strictEqual(h.document.querySelector('.omn-incoming-delete'),null);
+    const other = incomingPage({},'Other');
+    assert.ok(!other.loads.includes('/js/OMN-Go/omn-go-incoming.js'));
+});
+
+test('the SHA-256 helper uses the exact bytes', async () => {
+    const { webcrypto, createHash } = require('node:crypto');
+    const h = incomingPage({ crypto:webcrypto, TextEncoder }, 'Other');
+    for (const data of ['', 'Hello, 世界\r\n', 'Hello, 世界\n', new Uint8Array([0, 255, 1])]) {
+        const expected = createHash('sha256').update(data).digest('hex');
+        assert.strictEqual(await h.page.OMN.sha256(data), expected);
+    }
+    h.page.crypto = null;
+    h.page.fetch = async (url, opts) => {
+        assert.strictEqual(url, '/api/sha256');
+        assert.deepStrictEqual(Array.from(opts.body), [0, 255, 1]);
+        return {ok:true, json:async () => ({sha256:'digest'})};
+    };
+    assert.strictEqual(await h.page.OMN.sha256(new Uint8Array([0, 255, 1])), 'digest');
+});

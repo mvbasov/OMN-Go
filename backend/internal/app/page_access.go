@@ -30,6 +30,7 @@ func (a *App) systemPages() []systemPage {
 		{"/Config.html", "Config", true, a.serveConfigPage, nil},
 		{"/OMNGoTags.html", "Tags", false, a.serveTagsPage, nil},
 		{"/OMNGoSearch.html", "Search", false, a.serveSearchPage, nil},
+		{"/OMNGoTrash.html", "Trash", true, a.serveTrash, nil},
 		{"/OMNGoFiles.html", "Files", true, a.serveFilesPage, nil},
 		{"/OMNGoStatus.html", "Status", true, a.serveStatusPage,
 			&pageMenu{"monitor_heart", "Address, git commit, index, storage"}},

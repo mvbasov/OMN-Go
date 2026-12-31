@@ -76,7 +76,42 @@
             <!-- The links to the system pages with a menu line, from the
                  page-access table in page_access.go. A link opens a page
                  that changes no setting, thus it sits after the buttons. -->
+            <button type="button" class="omn-card-menu-item" data-goto="deletion" id="omn-delete-menu" hidden>
+                <i class="material-icons omn-card-menu-icon">delete</i>
+                <span class="omn-card-menu-text">
+                    <span class="omn-card-menu-name">File deletion</span>
+                    <span class="omn-card-menu-desc" id="omn-delete-time">Off</span>
+                </span>
+                <i class="material-icons omn-card-menu-chevron">chevron_right</i>
+            </button>
 %%SYSTEM_PAGE_LINKS%%        </nav>
+    </div>
+
+    <div class="omn-config-screen" data-screen="deletion">
+        <div class="omn-config-subhead">
+            <button type="button" class="omn-config-back" data-back aria-label="Back to settings"><i class="material-icons">arrow_back</i></button>
+            <h2 class="omn-config-subtitle">File deletion</h2>
+        </div>
+        <p><a href="/OMNGoTrash.html">Open Trash</a></p>
+        <strong id="omn-delete-state">Off</strong>
+        <div id="omn-delete-active"></div>
+        <button type="button" class="omn-btn" id="omn-delete-off" hidden>Disable now</button>
+        <form action="/api/delete/review" method="post" id="omn-delete-form" autocomplete="off">
+            <input type="hidden" name="operation" value="allow">
+            <p>Select file groups or directories. A new selection replaces the active one.</p>
+            <div id="omn-delete-groups"></div>
+            <p>Each directory includes its eligible files only. Select each subdirectory separately.</p>
+            <div id="omn-delete-dirs"></div>
+            <button type="button" class="omn-btn" id="omn-delete-add">Add directory</button>
+            <p><label>Duration
+                <select name="minutes">
+                    <option value="5">5 minutes</option>
+                    <option value="10" selected>10 minutes</option>
+                    <option value="15">15 minutes</option>
+                </select>
+            </label></p>
+            <button type="submit" class="omn-btn omn-btn-primary">Review permissions</button>
+        </form>
     </div>
 
     <!-- Every field stays inside this one form on every sub-screen, so

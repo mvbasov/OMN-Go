@@ -89,6 +89,8 @@ func (a *App) writeUploadError(w http.ResponseWriter, logPrefix string, err erro
 }
 
 func (a *App) handleUpload(w http.ResponseWriter, r *http.Request) {
+	a.fileOps.RLock()
+	defer a.fileOps.RUnlock()
 	imgDir := a.layout().HTML("images")
 	filename, err := a.saveUploadedFile(r, "image", imgDir, imageUploadExtensions, a.maxUploadBytes())
 	if err != nil {
@@ -171,6 +173,8 @@ func (a *App) handleUploadUserFile(tree config.UserFileTree) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		now := time.Now()
 		filename, data, err := readUserFile(r, tree, a.maxUploadBytes(), now)
+		a.fileOps.RLock()
+		defer a.fileOps.RUnlock()
 		if err == nil {
 			dir := a.layout().HTML(tree.Dir)
 			if err = os.MkdirAll(dir, 0755); err == nil {

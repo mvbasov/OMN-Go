@@ -6,7 +6,7 @@ This document shows where each feature of OMN-Go is in the code. Use it to find 
 
 The document goes from the top to the details. Sections 1 to 4 give the whole picture. Section 5 is the map of the features. Sections 6 to 9 are a reference for each layer. Section 10 holds the procedures for common changes.
 
-State of the tree: version 26.12.6. When the code changes, a file name in this document can become wrong. Section 11 shows how to find the place without this document.
+State of the tree: version 26.12.7. When the code changes, a file name in this document can become wrong. Section 11 shows how to find the place without this document.
 
 ## Contents
 
@@ -261,6 +261,14 @@ Each entry has the same lines. "Page" is what a person sees. "Endpoint" is the a
 - Go: [`app/db_app.go`](../backend/internal/app/db_app.go), then [`db/backup_http.go`](../backend/internal/db/backup_http.go). Create: [`db/backup_create.go`](../backend/internal/db/backup_create.go). Restore: [`db/backup_restore.go`](../backend/internal/db/backup_restore.go).
 
 ### 5.6 Files
+
+#### File deletion and Trash
+
+- [Config](../backend/frontend/html/js/OMN-Go/omn-go-config.js) shows the current permission and the time that remains.
+- [delete_review.go](../backend/internal/app/delete_review.go) serves `/OMNGoTrash.html` and starts a separate local server for each [review](../backend/frontend/templates/delete_review.html).
+- [delete.go](../backend/internal/app/delete.go) checks the selected directories, tokens, file identity and SHA-256 digest. It locks file operations before it locks permissions.
+- [trash.go](../backend/internal/storage/trash.go) checks paths, calculates SHA-256 and manages each version in `local-trash/`.
+- [omn-go-api.js](../backend/frontend/html/js/OMN-Go/omn-go-api.js) loads [omn-go-incoming.js](../backend/frontend/html/js/OMN-Go/omn-go-incoming.js) on Incoming notes. [arrival.go](../backend/internal/exchange/arrival.go) checks the first link and the complete entry.
 
 #### Images and data files
 

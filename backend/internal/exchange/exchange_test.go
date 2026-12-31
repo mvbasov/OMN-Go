@@ -1047,3 +1047,30 @@ func TestImportTimesAreUTC(t *testing.T) {
 		t.Errorf("the Date line of the incoming index is not the UTC time:\n%s", index)
 	}
 }
+
+func TestArrivalTargets(t *testing.T) {
+	const prefix = "* <span class=\"omn-incoming-when\">2026-12-31 13:15</span> · [Item]("
+	const name = "md/incoming/Work/My note.md"
+	for _, link := range []string{"Work/My%20note", "Work/My%20note.html", "Work/My%20note.md"} {
+		line := prefix + link + ") · [Installed](/Tools/Plan.html)\r\n"
+		src := "Header\r\n" + line + "Footer\r\n"
+		id := Arrivals(src)[name].ID
+		if id == "" {
+			t.Fatal(link)
+		}
+		if next, ok := WithoutArrival(src, name, id); !ok || next != "Header\r\nFooter\r\n" {
+			t.Fatal(next)
+		}
+		if len(Arrivals(line+line)) != 0 || !HasArrival(line+line, name) {
+			t.Fatal("Duplicate entries must stay in the list.")
+		}
+	}
+	if Arrivals(prefix + "/user_contacts/A.vcf)")["html/user_contacts/A.vcf"].ID == "" {
+		t.Fatal("Missing contact.")
+	}
+	for _, bad := range []string{"../Plan", "incoming.html", "/Installed.html", "https://example.com/a", "%2E%2E/Plan", "Bad%ZZ"} {
+		if len(Arrivals(prefix+bad+")")) != 0 {
+			t.Fatal(bad)
+		}
+	}
+}

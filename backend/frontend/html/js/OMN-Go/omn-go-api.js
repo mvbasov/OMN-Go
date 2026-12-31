@@ -754,9 +754,11 @@ if (window.location.protocol !== 'file:') {
         }
 
         function setUp() {
+            const incoming = onIncomingPage();
+            if (incoming) omnLoadModule('omn-go-incoming.js').catch(console.error);
             const box = document.getElementById('omn-incoming');
             if (!box) return;
-            if (!onIncomingPage() || (typeof IS_ANDROID !== 'undefined' && IS_ANDROID)) {
+            if (!incoming || (typeof IS_ANDROID !== 'undefined' && IS_ANDROID)) {
                 box.remove();
                 return;
             }
@@ -915,4 +917,18 @@ if (window.location.protocol !== 'file:') {
     // note script or a stale keyboard shortcut calling in anyway.
     // omnSearchClearHighlights is NOT stubbed here: the highlighting lives in
     // omn-go-highlight.js and works offline, so the real one is already defined.
+}
+
+if (window.location.protocol !== 'file:') {
+    async function deletionRequest(route, body) {
+        const res = await fetch('/api/' + route, {method:'POST', body});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'The request failed.');
+        return data;
+    }
+    window.OMN.hashBytes = async bytes => (await deletionRequest('sha256', bytes)).sha256;
+    window.OMN.deletePrepare = async (name, sha256, incomingRow) =>
+        (await deletionRequest('delete/prepare', JSON.stringify({name, sha256, incomingRow}))).token;
+    window.OMN.deleteConfirm = (name, token) =>
+        deletionRequest('delete/confirm', JSON.stringify({name, token}));
 }

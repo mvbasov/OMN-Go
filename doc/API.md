@@ -278,9 +278,17 @@ gets a refusal page with the code `200`.
 | GET | `/api/export/note` | admin | Markdown download |
 | POST | `/api/import/note` | admin | JSON |
 | GET | `/api/status` | admin | JSON / Markdown |
+| GET | `/api/delete/status` | admin | JSON |
+| POST | `/api/delete/restrict` | admin | JSON |
+| POST | `/api/delete/review` | admin | 303 |
+| POST | `/api/delete/read` | admin | raw file |
+| POST | `/api/delete/prepare` | admin | JSON |
+| POST | `/api/delete/confirm` | admin | JSON |
+| POST | `/api/sha256` | admin | JSON |
 | GET | `/Config.html` | admin (a page for a remote caller, not a 401) | HTML |
 | GET | `/OMNGoTags.html` | none | HTML |
 | GET | `/OMNGoSearch.html` | none | HTML |
+| GET | `/OMNGoTrash.html` | admin (a page for a remote caller, not a 401) | HTML |
 | GET | `/OMNGoFiles.html` | admin (a page for a remote caller, not a 401) | HTML |
 | GET | `/OMNGoStatus.html` | admin (a page for a remote caller, not a 401) | HTML |
 | GET | `/OMNGoLogs.html` | admin (a page for a remote caller, not a 401) | HTML |
@@ -1166,6 +1174,38 @@ extensions and the search kind.
 ---
 
 ### 4.6 Configuration
+
+#### Temporary file deletion
+
+Only a local administrator can use these endpoints. Permission starts off. The server keeps it in memory. A restart, expiry or **Disable now** ends permission. A change to permission cancels all pending tokens. The ordinary Config form cannot grant or extend access.
+
+| Request | Input and result |
+| --- | --- |
+| `GET /api/delete/status` | Read `groups`, active `scopes`, `revision` and `remainingMs`. Add `?incoming=1` for eligible entries while permission is active. |
+| `POST /api/delete/review` | Submit a form with `operation=allow`, `minutes` (5, 10 or 15), and repeated `group` indices or `dir` paths. Follow the redirect in a browser. |
+| `POST /api/delete/restrict` | Send the form field `remove` with a directory to revoke its permission. An empty value disables all deletion. The response gives the current status. |
+| `POST /api/delete/read` | Send JSON with `name` and `incomingRow` from the status response. Read the stored bytes of an eligible incoming file. This request cannot create a file. |
+| `POST /api/sha256` | Send raw bytes. Read the hexadecimal digest in `sha256`. This endpoint and the incoming file reader use the upload size limit. |
+| `POST /api/delete/prepare` | Send JSON with `name`, `sha256` and optional `incomingRow`. Read `name`, `size`, `modified`, `token` and `expiresInMs`. |
+| `POST /api/delete/confirm` | Send JSON with `name` and `token`. A successful move returns `moved`, `name` and the Trash entry `id`. |
+
+A review uses a separate loopback port and expires after two minutes. Check the selection before approval. A group permits the listed extensions in one directory. A custom directory under `html/` permits all eligible file types there. Directories under `md/incoming/` permit Markdown notes only. Select each subdirectory separately. The selection includes new files. It excludes links, the Incoming notes index, application files, generated pages, mirrored text files, databases and database backups.
+
+Any local page script can use active permission. The digest checks the file contents. It does not identify the caller. Use the expected stored bytes, including line endings. Use a decoded storage path such as `html/user_json/report.json`. Do not send a URL.
+
+```javascript
+const sha256 = await OMN.sha256(expectedBytes);
+const token = await OMN.deletePrepare(name, sha256);
+const result = await OMN.deleteConfirm(name, token);
+```
+
+`OMN.sha256` accepts a UTF-8 string, an ArrayBuffer or a Uint8Array. It uses Web Crypto when available. The local Go helper supplies the same 64 lowercase hexadecimal digits when Web Crypto is unavailable.
+
+The server checks permission and calculates the file digest on both calls. A token permits one attempt for one file. It expires after 30 seconds or when permission ends, whichever occurs first. The server rejects a changed file or entry with 409 and an invalid or expired token with 410. If the response is lost, check the original path and Trash before you try again.
+
+For Incoming notes, pass the row `id` as the third argument to `OMN.deletePrepare`. A successful move also returns `indexUpdated`. If this value is false, read `warning` and repair the entry. The file is already in Trash.
+
+Use `/OMNGoTrash.html` on the local server to restore or permanently delete versions. Each operation requires separate approval. The review form sends `operation=restore` or `operation=purge` and one `entry` per selected ID. For one restore, `rename` can specify a new file name with the same extension. Use `incoming=1` to add missing entries for restored incoming notes. Restore never replaces an existing file. Git can synchronize the removal of the original file. Each copy in `local-trash/` stays on this device.
 
 #### `GET /api/config`
 

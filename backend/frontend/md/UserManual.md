@@ -39,6 +39,7 @@ Welcome to the OMN-Go manual. [Easy start](#easy-start) covers the two functions
 
 **Advanced**
 
+- [File deletion and Trash](#file-deletion-and-trash)
 - [Configuration reference](#configuration-reference)
 - [Git synchronization](#git-synchronization)
 - [Send and receive one note](#send-and-receive-one-note)
@@ -558,6 +559,30 @@ you save, the choice applies immediately to every page.
 ---
 
 # Advanced
+
+## File deletion and Trash
+
+**Warning**. Any script on a local page can move files that match your selection while permission is active. Git synchronization can remove tracked files from other devices. Only this device keeps the copy in Trash.
+
+1. Open **Config** on this device. Select **File deletion**.
+2. Select a group or use **Add directory**. Enter a directory such as `md/incoming/Work` or `html/projects/demo`. Select each subdirectory separately.
+3. Select **5**, **10** or **15 minutes**. Press **Review permissions**.
+4. Check the directories and file types on the separate review page. Approve only the access you need.
+5. Open **Incoming notes**. Press the trash symbol before the date of the applicable entry. Check the file path and confirm the move.
+
+The symbol appears only for eligible entries while permission is active. The first link identifies the received file. The move removes the entire entry, including installation information. The installed copy stays in place.
+
+Config shows the time that remains. **Remove** stops access to one directory. **Disable now** stops all access. Permission ends when the timer expires or the server restarts.
+
+### Recover a file
+
+Open **Config**, **File deletion**, then **Open Trash**. Select the version by its original path and UTC time. Press **Restore** and check the destination. If a file already exists there, select one version and enter a different name with the same extension.
+
+You can add a missing entry for a restored incoming note. The new entry shows the file name and the current UTC time. It does not include installation information.
+
+To remove a version from Trash, select it and press **Delete permanently**. Check the list before you approve. You cannot undo this operation.
+
+OMN-Go keeps each version until you restore it or delete it permanently. For manual recovery, stop OMN-Go. Open `local-trash/` in the storage directory. Each version directory contains the original path. Copy the file to an unused path.
 
 ## Configuration reference
 

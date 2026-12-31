@@ -87,6 +87,12 @@ func (a *App) handleConfigPost(w http.ResponseWriter, r *http.Request) {
 	prev := a.config.Get()
 
 	sent := configFieldSent(r)
+	for field := range r.Form {
+		if strings.HasPrefix(field, "delete_") || strings.HasPrefix(field, "trash_") {
+			http.Error(w, "Use the file deletion controls.", 400)
+			return
+		}
+	}
 
 	var next config.Config
 	a.config.Update(func(c *config.Config) {

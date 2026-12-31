@@ -130,6 +130,7 @@ func TestWriteExcludeFileFreshInstall(t *testing.T) {
 		"/html/js/OMN-Go/omn-go-nav.js\n" +
 		"/html/js/OMN-Go/omn-go-share.js\n" +
 		"/html/js/OMN-Go/omn-go-api.js\n" +
+		"/html/js/OMN-Go/omn-go-incoming.js\n" +
 		"/html/js/OMN-Go/omn-go-config.js\n" +
 		"/html/js/OMN-Go/omn-go-sync.js\n" +
 		"/html/js/OMN-Go/omn-go-bookmark.js\n" +

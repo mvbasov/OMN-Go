@@ -256,3 +256,96 @@ window.OMN.action('config-save', async function () {
         await window.omnAlert('Network error: ' + e);
     }
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const field = key => document.getElementById('omn-delete-' + key);
+    if (!field('menu')) return;
+    let timer, revision, request = 0;
+    function addDirectory(value) {
+        const input = document.createElement('input');
+        input.className = 'omn-config-input';
+        input.name = 'dir';
+        input.value = value;
+        input.placeholder = 'html/projects/demo';
+        input.setAttribute('aria-label', 'Directory');
+        field('dirs').appendChild(input);
+        return input;
+    }
+    function showGroups(state) {
+        const groups = field('groups');
+        if (revision === state.revision && groups.children.length) return;
+        revision = state.revision;
+        groups.textContent = '';
+        field('dirs').textContent = '';
+        const selected = state.scopes || [];
+        state.groups.forEach((g, index) => {
+            const row = document.createElement('label');
+            row.className = 'omn-trash-row';
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.name = 'group';
+            check.value = String(index);
+            check.checked = selected.some(s => s.label === g.label && s.dir === g.dir);
+            row.appendChild(check);
+            row.appendChild(document.createTextNode(g.label + ' · ' + g.dir + '/ (' + g.extensions.join(', ') + ')'));
+            groups.appendChild(row);
+        });
+        selected.filter(g => g.label === 'Directory').forEach(g => addDirectory(g.dir));
+    }
+    async function update(remove) {
+        const id = ++request;
+        const restrict = typeof remove === 'string';
+        try {
+            const res = await fetch('/api/delete/' + (restrict ? 'restrict' : 'status'),
+                restrict ? {method:'POST', body:new URLSearchParams({remove})} : {cache:'no-store'});
+            if (!res.ok) throw new Error('Cannot read the file permissions.');
+            const state = await res.json();
+            if (id !== request) return;
+            field('menu').hidden = false;
+            showGroups(state);
+            const active = field('active');
+            active.textContent = '';
+            (state.scopes || []).forEach(g => {
+                const row = document.createElement('p');
+                row.textContent = g.dir + '/ · ' + (g.extensions || ['All eligible files']).join(', ') + ' ';
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'omn-btn';
+                button.textContent = 'Remove';
+                button.onclick = () => update(g.dir);
+                row.appendChild(button);
+                active.appendChild(row);
+            });
+            if (restrict && typeof BroadcastChannel !== 'undefined') {
+                const channel = new BroadcastChannel('omn-delete');
+                channel.postMessage('refresh');
+                channel.close();
+            }
+            const until = Date.now() + state.remainingMs;
+            clearInterval(timer);
+            function tick() {
+                const secs = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+                const text = secs ? Math.floor(secs / 60) + ' min ' + secs % 60 + ' s remaining' : 'Off';
+                field('time').textContent = field('state').textContent = text;
+                field('off').hidden = !secs;
+                if (!secs) {
+                    active.textContent = '';
+                    clearInterval(timer);
+                }
+            }
+            timer = setInterval(tick, 1000);
+            tick();
+        } catch (e) {
+            if (id === request) {
+                clearInterval(timer);
+                field('time').textContent = field('state').textContent = 'Permissions unavailable';
+            }
+        }
+    }
+    field('add').onclick = () => addDirectory('').focus();
+    field('off').onclick = () => update('');
+    window.addEventListener('pageshow', () => update());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+    window.addEventListener('hashchange', () => { if (location.hash === '#cfg-deletion') update(); });
+    update();
+});

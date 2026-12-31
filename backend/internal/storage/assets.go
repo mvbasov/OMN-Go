@@ -73,6 +73,7 @@ var VersionDependentAssets = []string{
 	"html/js/OMN-Go/omn-go-share.js",
 	"html/js/OMN-Go/omn-go-editor.js",
 	"html/js/OMN-Go/omn-go-api.js",
+	"html/js/OMN-Go/omn-go-incoming.js",
 	"html/js/OMN-Go/omn-go-config.js",
 	"html/js/OMN-Go/omn-go-sync.js",
 	"html/js/OMN-Go/omn-go-bookmark.js",

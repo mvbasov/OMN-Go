@@ -22,6 +22,8 @@ func (a *App) gitSync() gitsync.Service {
 
 // handleSync answers POST /api/sync. See gitsync.Service.HandleSync.
 func (a *App) handleSync(w http.ResponseWriter, r *http.Request) {
+	a.fileOps.RLock()
+	defer a.fileOps.RUnlock()
 	a.gitSync().HandleSync(w, r)
 }
 

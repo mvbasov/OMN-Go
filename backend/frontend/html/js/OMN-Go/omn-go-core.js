@@ -521,3 +521,13 @@ window.addEventListener('pageshow', function(event) {
         window.location.reload();
     }
 });
+
+window.OMN.sha256 = async function (data) {
+    const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+    if (window.crypto && window.crypto.subtle) {
+        const hash = await window.crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    if (window.OMN.hashBytes) return window.OMN.hashBytes(bytes);
+    throw new Error('SHA-256 is unavailable.');
+};

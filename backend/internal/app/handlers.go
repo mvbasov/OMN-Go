@@ -37,6 +37,8 @@ func (a *App) serveFrontend(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) serveHTMLPage(w http.ResponseWriter, r *http.Request, path string) {
+	a.fileOps.RLock()
+	defer a.fileOps.RUnlock()
 	// requested keeps ".html" for resolvePageName, which reads the LAST
 	// extension: "Draft.txt.html" is the note md/Draft.txt.md, and
 	// "Draft.txt" is a file. Do not strip ".md", because "Welcome.md" is a

@@ -208,3 +208,7 @@
 .omn-config-save-row {
     margin-top: 20px;
 }
+
+#omn-delete-menu[hidden], #omn-delete-off[hidden] { display: none; }
+#omn-delete-dirs input { margin-bottom: 8px; }
+#omn-delete-active { overflow-wrap: anywhere; }

@@ -263,6 +263,8 @@ func (a *App) handleBookmark(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleGetNote(w http.ResponseWriter, r *http.Request) {
+	a.fileOps.RLock()
+	defer a.fileOps.RUnlock()
 	name := r.URL.Query().Get("name")
 	if name == "" {
 		name = "Welcome"
@@ -321,6 +323,8 @@ func (a *App) handleGetNote(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleNewPage(w http.ResponseWriter, r *http.Request) {
+	a.fileOps.RLock()
+	defer a.fileOps.RUnlock()
 	source := r.FormValue("source")
 	target := r.FormValue("target")
 	title := r.FormValue("title")
@@ -391,6 +395,8 @@ func (a *App) handleNewPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleSaveNote(w http.ResponseWriter, r *http.Request) {
+	a.fileOps.RLock()
+	defer a.fileOps.RUnlock()
 	name := r.FormValue("name")
 	content := r.FormValue("content")
 	if name == "" {

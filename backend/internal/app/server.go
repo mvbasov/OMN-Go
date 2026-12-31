@@ -21,6 +21,8 @@ import (
 
 // App encapsulates the global state for the backend
 type App struct {
+	fileOps    sync.RWMutex // Exclude file writers while moving or restoring a file.
+	deletion   deletionState
 	config     config.Store
 	StorageDir string
 	// ActiveConns is an atomic.Int64, and not an int64. A 64-bit atomic needs
@@ -332,6 +334,13 @@ func (a *App) registerRoutes(mux routeTable) {
 	// This route is admin only, because the answer holds LAN addresses,
 	// absolute paths and a commit subject.
 	a.route(mux, "/api/status", admin, "JSON / Markdown", get(a.handleStatus))
+	a.route(mux, "/api/delete/status", admin, "JSON", get(a.deleteStatus))
+	a.route(mux, "/api/delete/restrict", admin, "JSON", post(a.restrictDelete))
+	a.route(mux, "/api/delete/review", admin, "303", post(a.reviewDelete))
+	a.route(mux, "/api/delete/read", admin, "raw file", post(a.deletionAPI))
+	a.route(mux, "/api/delete/prepare", admin, "JSON", post(a.deletionAPI))
+	a.route(mux, "/api/delete/confirm", admin, "JSON", post(a.deletionAPI))
+	a.route(mux, "/api/sha256", admin, "JSON", post(a.hashBytes))
 	// The loop registers each system page. See page_access.go.
 	for _, p := range a.systemPages() {
 		who := open

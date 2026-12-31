@@ -354,6 +354,21 @@ browser, and the release build stays as it is.
 
 ---
 
+### Check file deletion on a device
+
+Use a test profile with disposable files. Check the desktop browser and Android WebView separately.
+
+1. Receive a note and a contact. Add an installation link after the note link.
+2. Enable only Incoming notes for five minutes. Check the directory on the separate review page.
+3. Check that only the note has a trash symbol before the date. Cancel a move. Check both files.
+4. Move the note. Check that the entire entry disappears and the installed copy stays in place.
+5. Restore the note. Move it again. Create another file at the original path. Check that restore preserves both versions.
+6. Cancel permanent deletion. Check Trash. Approve permanent deletion only for the test copy.
+7. Let permission expire during sleep. Check the countdown and symbols after the device resumes.
+8. Check **Disable now** and restart the server. Verify that neither operation removes files from Trash.
+
+---
+
 ## 6. The binary size report
 
 `TestBinarySize` in `backend/internal/repocheck/binary_size_test.go` builds the

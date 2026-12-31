@@ -310,6 +310,15 @@ func TestBaseline_RouteSet(t *testing.T) {
 
 	want := []string{
 		"/",
+		"/api/delete/status", "GET /api/delete/status",
+		"/api/delete/restrict", "POST /api/delete/restrict",
+		"/api/delete/review", "POST /api/delete/review",
+		"/api/delete/read", "POST /api/delete/read",
+		"/api/delete/prepare", "POST /api/delete/prepare",
+		"/api/delete/confirm", "POST /api/delete/confirm",
+		"/api/sha256", "POST /api/sha256",
+		"/OMNGoTrash.html", "GET /OMNGoTrash.html",
+
 		"/api/bookmark",
 		"/api/config",
 		"/api/db/backup",

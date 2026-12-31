@@ -1724,3 +1724,32 @@ mark.omn-search-hit.omn-search-hit-current {
     .omn-card { padding: 16px; }
     .omn-card-menu-desc { font-size: 12px; }
 }
+
+#omn-preview li.omn-with-trash { list-style: none; }
+.omn-incoming-delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-height: 40px;
+    vertical-align: middle;
+    margin-right: 4px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--omn-text-muted);
+    cursor: pointer;
+}
+.omn-incoming-delete:focus-visible,
+.omn-incoming-delete:hover {
+    color: inherit;
+    background: var(--omn-bg-hover);
+}
+.omn-trash-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--omn-border);
+}

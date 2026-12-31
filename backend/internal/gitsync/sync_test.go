@@ -49,6 +49,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 	cryptossh "golang.org/x/crypto/ssh"
 	"net.basov.omngo/backend/internal/config"
+	"net.basov.omngo/backend/internal/storage"
 	"net.basov.omngo/backend/internal/testkit"
 )
 
@@ -1538,5 +1539,45 @@ func TestWriteTreeToWorktreeReadsTheContentAndNotOnlyTheSize(t *testing.T) {
 	// The caller removes each old path that is not in this answer.
 	if !written["md/Same.md"] || !written["md/Size.md"] {
 		t.Errorf("the answer is %v, want each path of the tree", written)
+	}
+}
+
+func TestSyncKeepsTrashOnOneDevice(t *testing.T) {
+	const file = "md/incoming/Plan.md"
+	remote := gsRemote(t)
+	gsSeedRemote(t, remote, "Initial files", map[string]string{file: "plan", "md/Other.md": "other"})
+	a, b := gsApp(t, remote), gsApp(t, remote)
+	sync := func(device *testApp, action string) {
+		t.Helper()
+		if err := device.gitSync().SyncRepo(action, "Move a note to Trash."); err != nil {
+			t.Fatal(action, err)
+		}
+	}
+	sync(a, "pull")
+	sync(b, "pull")
+	root, err := os.OpenRoot(a.StorageDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	info, err := root.Stat(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := storage.MoveToTrash(root, file, info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trash := "local-trash/" + id + "/" + file
+	sync(a, "push")
+	sync(b, "pull")
+	if gsExists(b, file) || gsExists(b, trash) {
+		t.Fatal("Check the files on the second device.")
+	}
+	for _, action := range []string{"pull", "pull_force"} {
+		sync(a, action)
+		if gsRead(t, a, trash) != "plan" || gsExists(a, file) {
+			t.Fatal(action)
+		}
 	}
 }

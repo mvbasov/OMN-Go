@@ -42,5 +42,7 @@ func (a *App) handleExportNote(w http.ResponseWriter, r *http.Request) {
 // handleImportNote answers POST /api/import/note. See
 // exchange.Service.HandleImportNote.
 func (a *App) handleImportNote(w http.ResponseWriter, r *http.Request) {
+	a.fileOps.RLock()
+	defer a.fileOps.RUnlock()
 	a.exchange().HandleImportNote(w, r)
 }

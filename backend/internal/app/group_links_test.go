@@ -30,6 +30,7 @@ var fileGroups = map[string]string{
 	"db_app.go":       "db",
 
 	"server.go": "app", "middleware.go": "app", "session.go": "app",
+	"delete.go": "app", "delete_review.go": "app",
 	"request_guard.go": "app", "handlers.go": "app", "page_access.go": "app",
 	"log_handlers.go":  "app",
 	"note_handlers.go": "app", "config_handlers.go": "app",
