@@ -1,0 +1,2 @@
+• New "block" selection mode in the editor
+• Relatively safe file deletion API (needed for the add-on manager)
