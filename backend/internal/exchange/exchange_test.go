@@ -362,9 +362,9 @@ func TestIncomingIndex(t *testing.T) {
 	// looks for.
 	const when = `* <span class="omn-incoming-when">2026-08-09 12:34</span> · `
 	for _, want := range []string{
-		when + `[Weekly plan](project/Sub/WeeklyPlan)` + "\n",
-		when + `[Weekly plan (2)](project/Sub/WeeklyPlan-2)` + "\n",
-		when + `[Weekly plan (3)](project/Sub/WeeklyPlan-3)` + "\n",
+		when + `[Weekly plan](project/Sub/WeeklyPlan.html)` + "\n",
+		when + `[Weekly plan (2)](project/Sub/WeeklyPlan-2.html)` + "\n",
+		when + `[Weekly plan (3)](project/Sub/WeeklyPlan-3.html)` + "\n",
 	} {
 		if !strings.Contains(idx, want) {
 			t.Errorf("missing line %q in:\n%s", want, idx)
@@ -653,7 +653,7 @@ func TestIncomingIndexMarker(t *testing.T) {
 		t.Fatalf("the marker is gone:\n%s", idx)
 	}
 	for _, target := range []string{"WeeklyPlan", "WeeklyPlan-2", "WeeklyPlan-3"} {
-		at := strings.Index(idx, `](project/Sub/`+target+`)`)
+		at := strings.Index(idx, `](project/Sub/`+target+`.html)`)
 		if at < 0 {
 			t.Errorf("no line for %s", target)
 			continue
@@ -662,7 +662,7 @@ func TestIncomingIndexMarker(t *testing.T) {
 			t.Errorf("the line for %s went above the marker", target)
 		}
 	}
-	if strings.Index(idx, "WeeklyPlan-3)") > strings.Index(idx, "WeeklyPlan-2)") {
+	if strings.Index(idx, "WeeklyPlan-3.html)") > strings.Index(idx, "WeeklyPlan-2.html)") {
 		t.Errorf("not newest first:\n%s", idx)
 	}
 	// The note holds NOTHING but its header block, the marker and the list.
@@ -689,7 +689,7 @@ func TestIncomingIndexWithoutMarker(t *testing.T) {
 		t.Fatal(err)
 	}
 	idx := incomingFile(t, a, "incoming.md")
-	if !strings.HasPrefix(idx, `Title: Mine`+"\n\n"+`* <span class="omn-incoming-when">2026-08-09 12:34</span> · [Weekly plan](project/Sub/WeeklyPlan)`) {
+	if !strings.HasPrefix(idx, `Title: Mine`+"\n\n"+`* <span class="omn-incoming-when">2026-08-09 12:34</span> · [Weekly plan](project/Sub/WeeklyPlan.html)`) {
 		t.Errorf("the line did not go to the top of the body:\n%s", idx)
 	}
 	if !strings.Contains(idx, "old text") {
@@ -928,7 +928,7 @@ func TestIncomingIndexLineIsSafeMarkdown(t *testing.T) {
 	}
 
 	// A note name may hold a space, and a bare Markdown destination may not.
-	if !strings.Contains(line, "](My%20Notes/Plan%20A)") {
+	if !strings.Contains(line, "](My%20Notes/Plan%20A.html)") {
 		t.Errorf("the space in the path was not encoded:\n%s", line)
 	}
 }
@@ -953,7 +953,7 @@ func TestIncomingFileLine(t *testing.T) {
 	want := incomingListMarker + "\n" +
 		`* <span class="omn-incoming-when">2026-08-09 13:34</span> · [html/user_contacts/Ann Lee (1).vcf](/user_contacts/Ann%20Lee%20%281%29.vcf)` + "\n" +
 		`* <span class="omn-incoming-when">2026-08-09 13:34</span> · [html/user_calendars/event.ics](/user_calendars/event.ics)` + "\n" +
-		`* <span class="omn-incoming-when">2026-08-09 12:34</span> · [Weekly plan](project/Sub/WeeklyPlan)` + "\n"
+		`* <span class="omn-incoming-when">2026-08-09 12:34</span> · [Weekly plan](project/Sub/WeeklyPlan.html)` + "\n"
 	if !strings.Contains(idx, want) {
 		t.Errorf("the list is wrong.\nwant:\n%s\ngot:\n%s", want, idx)
 	}

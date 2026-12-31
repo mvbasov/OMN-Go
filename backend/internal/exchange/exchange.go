@@ -156,7 +156,7 @@ type importResult struct {
 	Name string
 	// Rel is the path under md/incoming/, for example
 	// "project/Sub/WeeklyPlan-2". The incoming index is in that directory,
-	// thus it links to Rel.
+	// thus it links to Rel with the .html extension.
 	Rel string
 	// Base is the file name as saved, with the collision suffix when the
 	// import needed one, for example "WeeklyPlan-2".
@@ -164,6 +164,8 @@ type importResult struct {
 	// Label is the text of the index link. See incomingLabel.
 	Label string
 }
+
+func (res importResult) pageLink() string { return hrefEscapePath(res.Rel) + ".html" }
 
 // ImportNote writes an arriving note under md/incoming/ and adds a line to
 // the incoming index. displayName is the attachment name, the fallback for a
@@ -227,7 +229,7 @@ func (svc Service) ImportNote(content []byte, displayName string, now time.Time)
 		Base:  base,
 		Label: label,
 	}
-	if err := svc.addIncomingIndexLine(res.Label, hrefEscapePath(res.Rel), now); err != nil {
+	if err := svc.addIncomingIndexLine(res.Label, res.pageLink(), now); err != nil {
 		// The note is on disk. Only its index line is missing. Report that,
 		// and do not fail an import that worked.
 		return res, fmt.Errorf("the note was saved, but the incoming index was not updated: %w", err)

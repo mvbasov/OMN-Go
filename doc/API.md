@@ -694,7 +694,7 @@ about the note of the person who sent it.
 below `<!-- omn-go-incoming-list -->`, newest first:
 
 ```
-* <span class="omn-incoming-when">2026-08-09 12:34</span> · [Weekly plan (2)](project/Sub/WeeklyPlan-2)
+* <span class="omn-incoming-when">2026-08-09 12:34</span> · [Weekly plan (2)](project/Sub/WeeklyPlan-2.html)
 ```
 
 The link text is the note's own `Title:`. The file name is the fallback for a
