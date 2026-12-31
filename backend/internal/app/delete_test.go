@@ -206,6 +206,9 @@ func TestDeleteApproval(t *testing.T) {
 		}
 		body, _ := io.ReadAll(res.Body)
 		res.Body.Close()
+		if !strings.Contains(res.Header.Get("Content-Security-Policy"), "form-action 'none'") || !strings.Contains(string(body), `src="/review.js"`) {
+			t.Fatal("The review must use a background request.")
+		}
 		m := regexp.MustCompile(`name="secret" value="([^"]+)"`).FindSubmatch(body)
 		if len(m) != 2 || len(a.deletion.scopes) != 0 {
 			t.Fatal("Review must wait for approval.")
@@ -221,6 +224,9 @@ func TestDeleteApproval(t *testing.T) {
 			}
 			io.Copy(io.Discard, out.Body)
 			out.Body.Close()
+			if out.StatusCode == 200 && !strings.HasPrefix(out.Header.Get("Content-Type"), "text/plain") {
+				t.Fatal("The review must return plain text.")
+			}
 			return out.StatusCode
 		}
 		if send("http://127.0.0.1:8080") != 403 || send("null") != 403 {

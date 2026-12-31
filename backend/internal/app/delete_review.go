@@ -21,6 +21,7 @@ import (
 )
 
 var reviewCSS = render.LoadTemplate("delete_review.css")
+var reviewJS = render.LoadTemplate("delete_review.js")
 var reviewTemplate = render.LoadTemplate("delete_review.html")
 
 type trashChoice struct {
@@ -190,11 +191,16 @@ func (a *App) reviewDelete(w http.ResponseWriter, r *http.Request) {
 	srv := &http.Server{ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 60 * time.Second, MaxHeaderBytes: 16384}
 	srv.Handler = http.HandlerFunc(func(out http.ResponseWriter, req *http.Request) {
 		out.Header().Set("Cache-Control", "no-store")
-		out.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		out.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 		out.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 		out.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		out.Header().Set("X-Content-Type-Options", "nosniff")
 		out.Header().Set("Referrer-Policy", "same-origin")
+		if req.Host == host && req.Method == "GET" && req.URL.Path == "/review.js" {
+			out.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			fmt.Fprint(out, reviewJS)
+			return
+		}
 		if req.Host == host && req.Method == "GET" && req.URL.Path == "/review.css" {
 			out.Header().Set("Content-Type", "text/css")
 			fmt.Fprint(out, reviewCSS)
@@ -204,9 +210,9 @@ func (a *App) reviewDelete(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(out, req)
 			return
 		}
-		render.WriteHTMLHeader(out)
 		if req.Method == "GET" {
-			v.show(out, secret)
+			render.WriteHTMLHeader(out)
+			v.show(out, secret, base+back)
 			return
 		}
 		req.Body = http.MaxBytesReader(out, req.Body, 2048)
@@ -218,7 +224,8 @@ func (a *App) reviewDelete(w http.ResponseWriter, r *http.Request) {
 		if req.PostFormValue("decision") == "approve" {
 			message = a.applyReview(v)
 		}
-		fmt.Fprintf(out, `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>OMN-Go</title><link rel="stylesheet" href="/review.css"><body><h2>OMN-Go</h2><pre>%s</pre><a href="%s">Return to OMN-Go</a>`, render.EscapeHTML(message), render.EscapeHTML(base+back))
+		out.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		fmt.Fprint(out, message)
 		time.AfterFunc(time.Second, func() { srv.Close() })
 	})
 	timer := time.AfterFunc(2*time.Minute, func() { srv.Close() })
@@ -226,7 +233,7 @@ func (a *App) reviewDelete(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "http://"+host+link, http.StatusSeeOther)
 }
 
-func (v fileReview) show(w http.ResponseWriter, secret string) {
+func (v fileReview) show(w http.ResponseWriter, secret, back string) {
 	var lines []string
 	var size int64
 	for _, g := range v.scopes {
@@ -253,7 +260,13 @@ func (v fileReview) show(w http.ResponseWriter, secret string) {
 		title = "Delete permanently"
 		info = fmt.Sprintf("%d selected · %d bytes. You cannot restore these files from Trash after deletion.", len(lines), size)
 	}
-	fmt.Fprint(w, render.Fill(reviewTemplate, map[string]string{"TITLE": render.EscapeHTML(title), "INFO": render.EscapeHTML(info), "FILES": render.EscapeHTML(strings.Join(lines, "\n")), "SECRET": secret}))
+	fmt.Fprint(w, render.Fill(reviewTemplate, map[string]string{
+		"TITLE":  render.EscapeHTML(title),
+		"INFO":   render.EscapeHTML(info),
+		"FILES":  render.EscapeHTML(strings.Join(lines, "\n")),
+		"SECRET": secret,
+		"BACK":   render.EscapeHTML(back),
+	}))
 }
 
 func (a *App) applyReview(v fileReview) string {

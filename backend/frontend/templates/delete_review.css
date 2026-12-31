@@ -2,6 +2,6 @@
 body { margin:2em auto; padding:0 1em; max-width:35em }
 h1 { font-size:1.35em }
 pre { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; border-block:1px solid GrayText; padding:1em 0 }
-form { display:flex; flex-wrap:wrap; gap:.75em }
+#omn-actions { display:flex; flex-wrap:wrap; gap:.75em }
 button { font:inherit; padding:.6em 1em; border:1px solid GrayText; border-radius:.4em }
 button[value="approve"] { background:Highlight; color:HighlightText; border-color:transparent }

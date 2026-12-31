@@ -6,13 +6,20 @@
 <link rel="stylesheet" href="/review.css"></head>
 <body>
 <strong>OMN-Go · Review on this device</strong>
+<section id="omn-review">
 <h1>%%TITLE%%</h1>
 <p>%%INFO%%</p>
 <pre>%%FILES%%</pre>
-<form method="post" autocomplete="off">
+<div id="omn-actions">
 <input type="hidden" name="secret" value="%%SECRET%%">
-<button name="decision" value="cancel">Cancel</button>
-<button name="decision" value="approve">%%TITLE%%</button>
-</form>
+<button type="button" disabled name="decision" value="cancel">Cancel</button>
+<button type="button" disabled name="decision" value="approve">%%TITLE%%</button>
+</div>
 <p>This review expires after two minutes.</p>
+</section>
+<section id="omn-result" hidden>
+<pre role="status"></pre>
+<button type="button" data-url="%%BACK%%">Return to OMN-Go</button>
+</section>
+<script src="/review.js"></script>
 </body></html>
